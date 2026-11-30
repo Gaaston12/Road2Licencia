@@ -148,4 +148,13 @@ window.FUENTES = [
     note: "Resumido de notas de prensa y guías de trámite. Antes del turno, confirmalo en la Guía de Trámites de la Municipalidad.",
     used: ["vigente", "tramite"],
   },
+  {
+    id: "guiatramites", year: 2026, kind: "Página oficial", scope: "Ciudad de Córdoba", status: "vigente",
+    title: "Guía de Trámites y Mi Licencia Digital",
+    issuer: "Municipalidad de Córdoba (consultado en noviembre de 2026)",
+    url: "https://cordoba.gob.ar/mi-licencia-digital/",
+    summary: "Las fichas oficiales de cada trámite de licencia en la ciudad: primera vez, renovación, duplicado, canje y ampliación.",
+    points: ["Primera licencia siempre presencial; clase A en 3 etapas con turno y curso gratuito", "Renovación digital de A, B y F desde 6 meses antes hasta 1 año después del vencimiento", "Duplicado digital y canje por cambio de domicilio dentro de los 90 días", "Ampliación a moto: de 21 a 69 años; profesionales D1, D2 y D3 según las plazas"],
+    used: ["tramite"],
+  },
 ];

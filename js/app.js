@@ -26,7 +26,7 @@
   });
 
   // ───────── navegación ─────────
-  const views = ["inicio", "temario", "senales", "simulador", "tarjetas", "fuentes"];
+  const views = ["inicio", "temario", "senales", "practico", "simulador", "tarjetas", "fuentes"];
   const menuBtn = $("#menuBtn"), nav = $("#mainnav");
   menuBtn.addEventListener("click", () => {
     const open = nav.classList.toggle("open");
@@ -34,7 +34,8 @@
   });
 
   function route() {
-    const hash = location.hash.replace("#", "") || "inicio";
+    let hash = location.hash.replace("#", "") || "inicio";
+    if (hash.startsWith("importar=")) { pendingImport(hash.slice(9)); hash = "inicio"; history.replaceState(null, "", "#inicio"); }
     const [view, sub] = hash.split("/");
     const v = views.includes(view) ? view : "inicio";
     views.forEach((id) => { $("#view-" + id).hidden = id !== v; });
@@ -55,23 +56,175 @@
   }
   window.addEventListener("hashchange", route);
 
+  // ───────── estadísticas por pregunta (repaso inteligente) ─────────
+  // qstats: { id: [aciertos, intentos, última vez (ms)] }
+  function recordAnswer(id, ok) {
+    const st = store.get("qstats", {});
+    const r = st[id] || [0, 0, 0];
+    st[id] = [r[0] + (ok ? 1 : 0), r[1] + 1, Date.now()];
+    store.set("qstats", st);
+  }
+  function weightOf(q, st) {
+    const r = st[q.id];
+    if (!r || !r[1]) return 1.5;               // nunca vista: un poco más de chance
+    const err = 1 - r[0] / r[1];
+    return 0.6 + 4 * err;                       // las falladas pesan hasta 4,6 veces más
+  }
+  function weightedPick(list, n, smart) {
+    if (!smart) return shuffle(list).slice(0, n);
+    const st = store.get("qstats", {});
+    return list.map((q) => ({ q, k: Math.pow(Math.random(), 1 / weightOf(q, st)) }))
+      .sort((a, b) => b.k - a.k).slice(0, n).map((x) => x.q);
+  }
+  function weakList() {
+    const st = store.get("qstats", {});
+    const missed = new Set(store.get("missed", []));
+    return Q.filter((q) => (st[q.id] && st[q.id][0] < st[q.id][1]) || missed.has(q.id))
+      .map((q) => { const r = st[q.id] || [0, 1]; return { q, e: 1 - r[0] / r[1], n: r[1] }; })
+      .sort((a, b) => b.e - a.e || b.n - a.n).map((x) => x.q);
+  }
+
   // ───────── estadísticas de inicio ─────────
+  function evolutionChart(hist) {
+    const pts = hist.slice(-20);
+    if (pts.length < 2) return `<p class="muted">Cuando hagas 2 simulacros o más, acá vas a ver cómo evolucionan tus notas.</p>`;
+    const W = Math.max(300, Math.min(900, ($("#statsPanel").clientWidth || 640) - 40)), H = 200, L = 38, R = 12, T = 14, B = 26;
+    const x = (i) => L + (i * (W - L - R)) / (pts.length - 1);
+    const y = (v) => T + ((100 - v) * (H - T - B)) / 100;
+    const lv = { 1: "Básico", 2: "Intermedio", 3: "Avanzado", 4: "Conductor" };
+    const grid = [0, 50, 100].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${L - 6}" y="${y(v) + 4}" class="ch-axis" text-anchor="end">${v}%</text>`).join("");
+    const pass = `<line x1="${L}" x2="${W - R}" y1="${y(90)}" y2="${y(90)}" class="ch-pass"/><text x="${L + 6}" y="${y(90) - 5}" class="ch-axis">aprobar: 90%</text>`;
+    const line = `<polyline class="ch-line" points="${pts.map((p, i) => `${x(i)},${y(p.pct)}`).join(" ")}"/>`;
+    const dots = pts.map((p, i) => {
+      const d = new Date(p.date);
+      const tip = `${lv[p.level]}: ${p.pct}% · ${d.toLocaleDateString("es-AR", { day: "numeric", month: "short" })}`;
+      return `<g class="ch-pt"><circle cx="${x(i)}" cy="${y(p.pct)}" r="14" class="ch-hit"><title>${tip}</title></circle><circle cx="${x(i)}" cy="${y(p.pct)}" r="4.5" class="ch-dot"/></g>`;
+    }).join("");
+    const first = new Date(pts[0].date).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+    const last = new Date(pts[pts.length - 1].date).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Notas de los últimos ${pts.length} simulacros">${grid}${pass}${line}${dots}
+      <text x="${L}" y="${H - 6}" class="ch-axis">${first}</text><text x="${W - R}" y="${H - 6}" class="ch-axis" text-anchor="end">${last}</text></svg>
+      <p class="muted small-note">Últimos ${pts.length} simulacros (sin contar los de práctica). La línea punteada es el 90% que conviene superar. Tocá un punto para ver el detalle.</p>`;
+  }
   function renderStats() {
     const hist = store.get("history", []);
     const known = store.get("known", []);
     const best = store.get("best", {});
+    const st = store.get("qstats", {});
     const lvlNames = { 1: "Básico", 2: "Intermedio", 3: "Avanzado", 4: "Conductor" };
     const bestTxt = Object.keys(best).length
       ? Object.keys(best).sort().map((k) => `${lvlNames[k]}: ${best[k]}%`).join(" · ")
       : "Todavía no hiciste simulacros";
+    const seen = Q.filter((q) => st[q.id] && st[q.id][1]);
+    const byTopic = {};
+    seen.forEach((q) => { const t = byTopic[q.topic] || (byTopic[q.topic] = { ok: 0, n: 0 }); t.ok += st[q.id][0]; t.n += st[q.id][1]; });
+    const topicRows = Object.entries(byTopic).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).map(([t, v]) => {
+      const pct = Math.round((v.ok / v.n) * 100);
+      return `<div class="row"><span>${esc(TOPICS[t] || t)}</span><div class="bar"><i style="width:${pct}%"></i></div><span class="muted">${pct}%</span></div>`;
+    }).join("");
+    const weak = weakList().length;
     $("#statsPanel").innerHTML = `
       <h3>Tu progreso</h3>
       <div class="stats-row">
         <div class="stat"><b>${hist.length}</b><span>simulacros hechos</span></div>
-        <div class="stat"><b>${known.length} / ${Q.length}</b><span>tarjetas que ya sabés</span></div>
-        <div class="stat"><b>${Q.length}</b><span>preguntas en el banco</span></div>
+        <div class="stat"><b>${seen.length} / ${Q.length}</b><span>preguntas que ya viste</span></div>
+        <div class="stat"><b>${known.length}</b><span>tarjetas que ya sabés</span></div>
       </div>
-      <p class="muted" style="margin-top:10px">Mejores notas: ${bestTxt}</p>`;
+      <p class="muted" style="margin-top:10px">Mejores notas: ${bestTxt}</p>
+      <h4 class="sub-h">Evolución</h4>
+      ${evolutionChart(hist)}
+      ${topicRows ? `<h4 class="sub-h">Aciertos por tema</h4><div class="topic-break">${topicRows}</div>` : ""}
+      ${weak ? `<p style="margin-top:12px"><a class="btn small primary" href="#tarjetas" id="goWeak">Repasar las ${weak} que más me cuestan →</a></p>` : ""}`;
+    const gw = $("#goWeak");
+    if (gw) gw.addEventListener("click", () => { $("#fcTopic").value = "smart"; fcBuild(); });
+    renderSync();
+  }
+
+  // ───────── pasar el progreso a otro dispositivo ─────────
+  const SYNC_KEYS = { h: "history", b: "best", k: "known", m: "missed", s: "qstats" };
+  const b64u = {
+    enc(bytes) { let bin = ""; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); },
+    dec(str) { str = str.replace(/-/g, "+").replace(/_/g, "/"); while (str.length % 4) str += "="; const bin = atob(str); return Uint8Array.from(bin, (c) => c.charCodeAt(0)); },
+  };
+  async function streamBytes(bytes, Stream, mode) {
+    const out = new Blob([bytes]).stream().pipeThrough(new Stream(mode));
+    return new Uint8Array(await new Response(out).arrayBuffer());
+  }
+  async function exportCode() {
+    const data = { v: 1 };
+    Object.entries(SYNC_KEYS).forEach(([short, key]) => { data[short] = store.get(key, key === "best" || key === "qstats" ? {} : []); });
+    const bytes = new TextEncoder().encode(JSON.stringify(data));
+    if (window.CompressionStream) {
+      try { return "z" + b64u.enc(await streamBytes(bytes, CompressionStream, "deflate-raw")); } catch (e) { /* sin compresión */ }
+    }
+    return "j" + b64u.enc(bytes);
+  }
+  async function parseCode(code) {
+    code = decodeURIComponent(code.trim().replace(/^.*#importar=/, ""));
+    let bytes = b64u.dec(code.slice(1));
+    if (code[0] === "z") bytes = await streamBytes(bytes, DecompressionStream, "deflate-raw");
+    else if (code[0] !== "j") throw new Error("formato");
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    if (data.v !== 1) throw new Error("versión");
+    return data;
+  }
+  function mergeProgress(d) {
+    const hist = store.get("history", []);
+    const dates = new Set(hist.map((x) => x.date));
+    (d.h || []).forEach((x) => { if (!dates.has(x.date)) hist.push(x); });
+    hist.sort((a, b) => a.date.localeCompare(b.date));
+    store.set("history", hist.slice(-100));
+    const best = store.get("best", {});
+    Object.entries(d.b || {}).forEach(([k, v]) => { if (best[k] == null || v > best[k]) best[k] = v; });
+    store.set("best", best);
+    store.set("known", [...new Set(store.get("known", []).concat(d.k || []))]);
+    store.set("missed", [...new Set(store.get("missed", []).concat(d.m || []))]);
+    const st = store.get("qstats", {});
+    Object.entries(d.s || {}).forEach(([id, r]) => {
+      const a = st[id];
+      // se queda con el registro que tenga más intentos (unir dos veces no duplica)
+      if (!a || r[1] > a[1] || (r[1] === a[1] && r[2] > a[2])) st[id] = r;
+    });
+    store.set("qstats", st);
+  }
+  function renderSync(msg) {
+    const el = $("#syncPanel");
+    if (!el) return;
+    el.innerHTML = `
+      <h3>Pasar tu progreso a otro dispositivo</h3>
+      <p class="muted">Tu progreso se guarda en este navegador. Para seguir en el celu (o en la compu), copiá el enlace y abrilo en el otro dispositivo. Se une con lo que ya tengas allá, no se pisa.</p>
+      <div class="sync-actions">
+        <button class="btn small primary" id="syncLink">Copiar enlace</button>
+        <button class="btn small" id="syncCode">Copiar código</button>
+      </div>
+      <details class="sync-import"><summary>Tengo un código de otro dispositivo</summary>
+        <textarea id="syncInput" rows="3" placeholder="Pegá acá el código o el enlace"></textarea>
+        <button class="btn small" id="syncDo">Unir con este dispositivo</button>
+      </details>
+      <p class="sync-msg" id="syncMsg">${msg || ""}</p>`;
+    const say = (t) => { $("#syncMsg").textContent = t; };
+    async function copy(text, ok) {
+      try { await navigator.clipboard.writeText(text); say(ok); }
+      catch (e) { $("#syncInput").value = text; el.querySelector("details").open = true; say("No se pudo copiar solo: seleccioná el texto del recuadro y copialo."); }
+    }
+    $("#syncLink").addEventListener("click", async () => copy(location.origin + location.pathname + "#importar=" + (await exportCode()), "Enlace copiado. Mandátelo (por WhatsApp o mail) y abrilo en el otro dispositivo."));
+    $("#syncCode").addEventListener("click", async () => copy(await exportCode(), "Código copiado. Pegalo en el otro dispositivo, en «Tengo un código»."));
+    $("#syncDo").addEventListener("click", async () => {
+      try { mergeProgress(await parseCode($("#syncInput").value)); renderStats(); renderSync("✓ Listo, se unió el progreso."); }
+      catch (e) { say("Ese código no es válido. Copialo completo y probá de nuevo."); }
+    });
+  }
+  async function pendingImport(code) {
+    let d;
+    try { d = await parseCode(code); } catch (e) { renderSync("El enlace de progreso no es válido o está incompleto."); return; }
+    const el = $("#importBanner");
+    el.hidden = false;
+    el.innerHTML = `<h3>Progreso de otro dispositivo</h3>
+      <p>Trae ${(d.h || []).length} simulacros, ${(d.k || []).length} tarjetas sabidas y ${Object.keys(d.s || {}).length} preguntas respondidas. Se va a unir con lo que tengas en este dispositivo.</p>
+      <div class="sync-actions"><button class="btn small primary" id="impYes">Unir</button><button class="btn small ghost" id="impNo">Cancelar</button></div>`;
+    $("#impYes").addEventListener("click", () => { mergeProgress(d); el.hidden = true; renderStats(); renderLevels(); fcBuild(); renderSync("✓ Listo, se unió el progreso."); });
+    $("#impNo").addEventListener("click", () => { el.hidden = true; });
+    window.scrollTo(0, 0);
   }
 
   // ───────── temario ─────────
@@ -81,7 +234,11 @@
       T.map((c, i) => `<a href="#temario/${c.id}" data-cap="${c.id}">${c.icon} ${i + 1}. ${esc(c.title)}</a>`).join("");
     $("#temarioContent").innerHTML = `
       <h1 style="margin-top:0">Temario</h1>
-      <p class="lead">Leé cada tema y al final repasá el recuadro <em>Para recordar</em>. Los números resaltados <span class="key">así</span> son los que más se preguntan.</p>` +
+      <p class="lead">Leé cada tema y al final repasá el recuadro <em>Para recordar</em>. Los números resaltados <span class="key">así</span> son los que más se preguntan.</p>
+      <div class="t-search">
+        <input type="search" id="tSearch" placeholder="Buscar en el temario: rotonda, alcohol, 1,6 mm…" aria-label="Buscar en el temario" autocomplete="off">
+        <div id="tResults" class="t-results" hidden></div>
+      </div>` +
       T.map((c, i) => `
       <section class="chapter" id="cap-${c.id}">
         <h2>${c.icon} ${i + 1}. ${esc(c.title)}</h2>
@@ -101,6 +258,40 @@
       });
     }, { rootMargin: "-30% 0px -60% 0px" });
     $$(".chapter").forEach((s) => obs.observe(s));
+
+    // buscador (sin importar tildes ni mayúsculas)
+    const norm = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const titleOf = Object.fromEntries(T.map((c, i) => [c.id, `${c.icon} ${i + 1}. ${c.title}`]));
+    const index = $$(".chapter").flatMap((sec) => $$("p:not(.src), li, td, h3, h4", sec)
+      .filter((el) => !el.querySelector("li, p"))
+      .map((el) => { const txt = el.textContent.replace(/\s+/g, " ").trim(); return { el, cap: sec.id.replace("cap-", ""), txt, n: norm(txt) }; }));
+    const input = $("#tSearch"), box = $("#tResults");
+    let hits = [];
+    function search() {
+      const q = norm(input.value.trim());
+      if (q.length < 2) { box.hidden = true; return; }
+      const words = q.split(/\s+/);
+      hits = index.filter((x) => words.every((w) => x.n.includes(w))).slice(0, 40);
+      box.hidden = false;
+      if (!hits.length) { box.innerHTML = `<p class="muted">No encontré «${esc(input.value)}». Probá con otra palabra.</p>`; return; }
+      box.innerHTML = `<p class="muted">${hits.length === 40 ? "Más de 40" : hits.length} resultado${hits.length === 1 ? "" : "s"}</p>` + hits.map((h, i) => {
+        const pos = h.n.indexOf(words[0]);
+        const a = Math.max(0, pos - 50), b = Math.min(h.txt.length, pos + words[0].length + 70);
+        const src = h.txt.slice(a, b), ns = norm(src);
+        const k = ns.indexOf(words[0]);
+        const snip = k >= 0 ? esc(src.slice(0, k)) + "<mark>" + esc(src.slice(k, k + words[0].length)) + "</mark>" + esc(src.slice(k + words[0].length)) : esc(src);
+        return `<button class="t-hit" data-i="${i}"><span class="t-cap">${esc(titleOf[h.cap])}</span><span>${a > 0 ? "…" : ""}${snip}${b < h.txt.length ? "…" : ""}</span></button>`;
+      }).join("");
+    }
+    let tmr;
+    input.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(search, 150); });
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest(".t-hit");
+      if (!b) return;
+      const el = hits[+b.dataset.i].el;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+    });
 
     $("#temarioContent").addEventListener("click", (e) => {
       const a = e.target.closest("a[data-topic]");
@@ -157,6 +348,63 @@
       </div>
       <div class="callout"><b>Jerarquía</b><p>Agente de tránsito y transitorias → semáforos → señales verticales → demarcación horizontal.</p></div>`;
     $("#senalesContent").innerHTML = html;
+  }
+
+  // ───────── práctico ─────────
+  function renderPractico() {
+    const P = window.PRACTICO, S = window.SIGNS;
+    const colorTxt = { rojo: ["Rojo", "Peligro o falla grave: detenete en un lugar seguro."], ambar: ["Ámbar", "Aviso: revisalo pronto, en general se puede seguir con cuidado."], verde: ["Verde", "Informativo: un sistema está encendido."], azul: ["Azul", "Informativo: luces altas encendidas."] };
+    const checked = store.get("check", {});
+    const pq = Q.filter((q) => q.topic === "practico");
+    $("#practicoContent").innerHTML = `
+      <div class="sign-group">
+        <h2>Testigos del tablero</h2>
+        <p class="muted">El color dice qué tan urgente es. Al dar contacto se encienden todos (es una prueba) y al arrancar el motor tienen que apagarse.</p>
+        <div class="legend-row">${Object.entries(colorTxt).map(([k, v]) => `<span class="lg"><i class="lg-${k}"></i><span><b>${v[0]}.</b> ${v[1]}</span></span>`).join("")}</div>
+        ${["rojo", "ambar", "verde"].map((c) => `<div class="sign-grid">${Object.keys(P.TESTIGOS).filter((k) => (c === "verde" ? ["verde", "azul"] : [c]).includes(P.TESTIGOS[k].color)).map((k) => `<div class="sign testigo">${window.signSVG(k)}<b>${esc(S[k].name)}</b><span>${esc(S[k].desc)}</span></div>`).join("")}</div>`).join("")}
+      </div>
+      <div class="sign-group">
+        <h2>Antes de manejar</h2>
+        <p class="muted">Tildá lo que vas revisando. En el examen práctico el examinador mira que lo hagas.</p>
+        <div class="check-grid">${P.CHECK.map(([t, items], gi) => `<div class="panel check-card"><h3>${esc(t)}</h3>${items.map((it, ii) => `<label class="check"><input type="checkbox" data-ck="${gi}-${ii}" ${checked[gi + "-" + ii] ? "checked" : ""}><span>${esc(it)}</span></label>`).join("")}</div>`).join("")}</div>
+        <p><button class="btn small ghost" id="ckReset">Destildar todo</button></p>
+      </div>
+      <div class="sign-group">
+        <h2>Maniobras paso a paso</h2>
+        ${P.MANIOBRAS.map(([t, steps]) => `<details class="maniobra"><summary>${esc(t)}</summary><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></details>`).join("")}
+      </div>
+      <div class="sign-group">
+        <h2>Detección de fallas</h2>
+        <p class="muted">Además del teórico y el práctico, se evalúa que sepas revisar los elementos de seguridad del auto.</p>
+        <div class="table-wrap"><table><tr><th>Qué</th><th>Qué revisar</th></tr>${P.FALLAS.map(([a, b]) => `<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td></tr>`).join("")}</table></div>
+      </div>
+      <div class="sign-group">
+        <h2>Consejos para el examen práctico</h2>
+        <ul class="tips">${P.EXAMEN.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        <div class="callout warn"><b>Ojo</b><p>Cada Centro Emisor arma su propia pista y su planilla de faltas. Preguntá en tu CEL qué maniobras te van a pedir.</p></div>
+      </div>
+      <div class="panel center">
+        <h3>Practicá con preguntas</h3>
+        <p class="muted">${pq.length} preguntas de testigos, controles y maniobras.</p>
+        <div class="sync-actions" style="justify-content:center">
+          <button class="btn primary" id="pqStart">Hacer las preguntas del práctico</button>
+          <a class="btn" href="#tarjetas" id="pqCards">Verlas como tarjetas</a>
+        </div>
+      </div>`;
+    $("#practicoContent").addEventListener("change", (e) => {
+      const c = e.target.closest("[data-ck]");
+      if (!c) return;
+      const st = store.get("check", {});
+      if (c.checked) st[c.dataset.ck] = 1; else st[c.dataset.ck] = 0;
+      store.set("check", st);
+    });
+    $("#ckReset").addEventListener("click", () => { store.set("check", {}); $$("#practicoContent [data-ck]").forEach((c) => { c.checked = false; }); });
+    $("#pqStart").addEventListener("click", () => {
+      const n = Math.min(15, pq.length);
+      startSim({ id: 0, name: "Práctico", label: "Preguntas del práctico", n, pass: 80, pool: pq }, shuffle(pq).slice(0, n));
+      location.hash = "simulador";
+    });
+    $("#pqCards").addEventListener("click", () => { $("#fcTopic").value = "practico"; fcBuild(); });
   }
 
   // ───────── fuentes ─────────
@@ -225,6 +473,15 @@
     const b = e.target.closest("[data-level]");
     if (b) startSim(LEVELS.find((l) => l.id === +b.dataset.level));
   });
+  $("#practiceToggle").checked = store.get("practice", false);
+  $("#smartToggle").checked = store.get("smart", true);
+  const optInfo = () => {
+    $("#practiceInfo").textContent = $("#practiceToggle").checked ? "Ves si acertaste y por qué apenas respondés." : "Como el examen: la corrección llega al final.";
+    $("#smartInfo").textContent = $("#smartToggle").checked ? "Salen más seguido las preguntas que fallaste." : "Preguntas totalmente al azar.";
+  };
+  optInfo();
+  $("#practiceToggle").addEventListener("change", () => { store.set("practice", $("#practiceToggle").checked); optInfo(); });
+  $("#smartToggle").addEventListener("change", () => { store.set("smart", $("#smartToggle").checked); optInfo(); });
   $("#timerToggle").checked = store.get("timer", false);
   const timerInfo = () => { $("#timerInfo").textContent = $("#timerToggle").checked ? "1 minuto por pregunta. Al llegar a cero se corrige automáticamente." : "Sin límite de tiempo."; };
   timerInfo();
@@ -233,10 +490,11 @@
   function pickQuestions(level) {
     const chosen = [];
     const used = new Set();
+    const smart = $("#smartToggle").checked;
     const lvls = Object.keys(level.mix).map(Number).sort((a, b) => b - a);
     lvls.forEach((lv, idx) => {
       const want = idx === lvls.length - 1 ? level.n - chosen.length : Math.round(level.n * level.mix[lv]);
-      shuffle(Q.filter((q) => q.level === lv && !used.has(q.id))).slice(0, want).forEach((q) => { chosen.push(q); used.add(q.id); });
+      weightedPick(Q.filter((q) => q.level === lv && !used.has(q.id)), want, smart).forEach((q) => { chosen.push(q); used.add(q.id); });
     });
     // completar si faltaran
     if (chosen.length < level.n) {
@@ -252,9 +510,9 @@
 
   function startSim(level, customQs) {
     const qs = (customQs || pickQuestions(level)).map(prepare);
-    sim = { level, qs, i: 0, start: Date.now(), timed: $("#timerToggle").checked, remaining: qs.length * 60, custom: !!customQs };
+    sim = { level, qs, i: 0, start: Date.now(), timed: $("#timerToggle").checked, remaining: qs.length * 60, custom: !!customQs, practice: $("#practiceToggle").checked };
     $("#simSetup").hidden = true; $("#simResult").hidden = true; $("#simRun").hidden = false;
-    $("#simLevelTag").textContent = customQs ? "Repaso de errores" : `Nivel ${level.id} · ${level.name}`;
+    $("#simLevelTag").textContent = (customQs ? level.label || "Repaso de errores" : `Nivel ${level.id} · ${level.name}`) + (sim.practice ? " · práctica" : "");
     clearInterval(timerId);
     $("#simTimer").hidden = !sim.timed;
     if (sim.timed) { tick(); timerId = setInterval(tick, 1000); }
@@ -274,6 +532,7 @@
   function renderQuestion() {
     const q = sim.qs[sim.i];
     const L = "ABCD";
+    const shown = sim.practice && q.picked !== null;
     $("#simCounter").textContent = `Pregunta ${sim.i + 1} de ${sim.qs.length}`;
     $("#simProgress").style.width = `${(sim.qs.filter((x) => x.picked !== null).length / sim.qs.length) * 100}%`;
     $("#questionCard").innerHTML = `
@@ -281,18 +540,29 @@
       <h2>${esc(q.q)}</h2>
       ${q.sign ? `<div class="q-sign">${window.signSVG(q.sign, "Señal de la pregunta")}</div>` : ""}
       <div class="opts">
-        ${q.order.map((oi, k) => `<button class="opt ${q.picked === oi ? "selected" : ""}" data-oi="${oi}"><span class="letter">${L[k]}</span><span>${esc(q.options[oi])}</span></button>`).join("")}
-      </div>`;
+        ${q.order.map((oi, k) => {
+          let cls = q.picked === oi ? "selected" : "";
+          if (shown) cls = oi === q.answer ? "correct" : q.picked === oi ? "wrong" : "dim";
+          return `<button class="opt ${cls}" data-oi="${oi}" ${shown ? "disabled" : ""}><span class="letter">${L[k]}</span><span>${esc(q.options[oi])}</span></button>`;
+        }).join("")}
+      </div>
+      ${shown ? `<div class="feedback ${q.picked === q.answer ? "ok" : "bad"}">
+        <b>${q.picked === q.answer ? "✓ ¡Correcto!" : "✗ Incorrecto. La respuesta es: " + esc(q.options[q.answer])}</b>
+        <p>${esc(q.why)}</p>
+        <span class="rv-src">Fuente: ${esc(q.source)}</span>
+      </div>` : ""}`;
     $("#prevQ").disabled = sim.i === 0;
     $("#nextQ").textContent = sim.i === sim.qs.length - 1 ? "Revisar" : "Siguiente →";
-    $("#qDots").innerHTML = sim.qs.map((x, k) => `<button class="dot ${x.picked !== null ? "answered" : ""} ${k === sim.i ? "current" : ""}" data-k="${k}" aria-label="Ir a la pregunta ${k + 1}">${k + 1}</button>`).join("");
+    $("#qDots").innerHTML = sim.qs.map((x, k) => `<button class="dot ${x.picked !== null ? (sim.practice ? (x.picked === x.answer ? "right" : "miss") : "answered") : ""} ${k === sim.i ? "current" : ""}" data-k="${k}" aria-label="Ir a la pregunta ${k + 1}">${k + 1}</button>`).join("");
   }
   $("#questionCard").addEventListener("click", (e) => {
     const b = e.target.closest(".opt");
-    if (!b) return;
+    if (!b || b.disabled) return;
+    if (sim.practice && sim.qs[sim.i].picked !== null) return;
     sim.qs[sim.i].picked = +b.dataset.oi;
     renderQuestion();
-    if (sim.i < sim.qs.length - 1) setTimeout(() => { sim.i++; renderQuestion(); }, 260);
+    if (sim.practice) { const fb = $("#questionCard .feedback"); if (fb && fb.getBoundingClientRect().bottom > innerHeight) fb.scrollIntoView({ behavior: "smooth", block: "nearest" }); return; }
+    if (sim.i < sim.qs.length - 1) setTimeout(() => { if (sim) { sim.i++; renderQuestion(); } }, 260);
   });
   $("#prevQ").addEventListener("click", () => { if (sim.i > 0) { sim.i--; renderQuestion(); } });
   $("#nextQ").addEventListener("click", () => {
@@ -331,7 +601,8 @@
     const pass = pct >= lvl.pass;
     const mins = Math.round((Date.now() - sim.start) / 60000);
 
-    if (!sim.custom) {
+    qs.forEach((q) => recordAnswer(q.id, q.picked === q.answer));
+    if (!sim.custom && !sim.practice) {
       const hist = store.get("history", []);
       hist.push({ level: lvl.id, pct, date: new Date().toISOString() });
       store.set("history", hist.slice(-100));
@@ -367,7 +638,7 @@
       <div class="result-hero ${pass ? "pass" : "fail"}">
         <div class="score">${pct}%</div>
         <h2>${pass ? "¡Aprobado! 🎉" : "Todavía no. ¡Seguí practicando!"}</h2>
-        <p>${ok.length} correctas de ${qs.length} · necesitabas ${lvl.pass}% · ${sim.custom ? "repaso de errores" : "nivel " + lvl.name}${timeout ? " · se terminó el tiempo" : ""} · ${mins} min</p>
+        <p>${ok.length} correctas de ${qs.length} · necesitabas ${lvl.pass}% · ${sim.custom ? (lvl.label || "repaso de errores").toLowerCase() : "nivel " + lvl.name}${sim.practice ? " · modo práctica" : ""}${timeout ? " · se terminó el tiempo" : ""} · ${mins} min</p>
         <div class="result-actions">
           ${wrong.length ? `<button class="btn primary" id="retryWrong">Practicar mis ${wrong.length} errores</button>` : ""}
           <button class="btn" id="retrySame">Otro intento en este nivel</button>
@@ -381,8 +652,8 @@
       </div>`;
     $("#simRun").hidden = true; $("#simResult").hidden = false;
     const retryWrong = $("#retryWrong");
-    if (retryWrong) retryWrong.addEventListener("click", () => startSim({ ...lvl, name: "Repaso", n: wrong.length }, wrong.map((q) => Q.find((x) => x.id === q.id))));
-    $("#retrySame").addEventListener("click", () => startSim(LEVELS.find((l) => l.id === lvl.id) || lvl));
+    if (retryWrong) retryWrong.addEventListener("click", () => startSim({ ...lvl, name: "Repaso", label: "Repaso de errores", n: wrong.length }, wrong.map((q) => Q.find((x) => x.id === q.id))));
+    $("#retrySame").addEventListener("click", () => { const L0 = LEVELS.find((l) => l.id === lvl.id); if (L0 && !lvl.custom) startSim(L0); else if (lvl.pool) startSim(lvl, shuffle(lvl.pool).slice(0, lvl.n)); else startSim(L0 || lvl); });
     $("#backLevels").addEventListener("click", () => { $("#simResult").hidden = true; $("#simSetup").hidden = false; renderLevels(); });
     window.scrollTo(0, 0);
     sim = null;
@@ -391,17 +662,19 @@
   // ───────── tarjetas ─────────
   let fc = { list: [], i: 0 };
   const fcTopic = $("#fcTopic"), fcMode = $("#fcMode"), card = $("#flashcard");
-  fcTopic.innerHTML = `<option value="all">Todos los temas</option><option value="missed">Mis errores del simulador</option>` +
+  fcTopic.innerHTML = `<option value="all">Todos los temas</option><option value="smart">Las que más me cuestan</option><option value="missed">Mis errores del simulador</option>` +
     Object.entries(TOPICS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 
   function fcBuild() {
     const known = new Set(store.get("known", []));
     const missed = new Set(store.get("missed", []));
     let list = Q;
-    if (fcTopic.value === "missed") list = list.filter((q) => missed.has(q.id));
+    const idx = new Map(Q.map((q, i) => [q.id, i]));
+    if (fcTopic.value === "smart") list = weakList();
+    else if (fcTopic.value === "missed") list = list.filter((q) => missed.has(q.id));
     else if (fcTopic.value !== "all") list = list.filter((q) => q.topic === fcTopic.value);
     if (fcMode.value === "pending") list = list.filter((q) => !known.has(q.id));
-    fc = { list: list.slice().sort((a, b) => a.level - b.level || a.id - b.id), i: 0 };
+    fc = { list: fcTopic.value === "smart" ? list.slice() : list.slice().sort((a, b) => a.level - b.level || idx.get(a.id) - idx.get(b.id)), i: 0 };
     fcRender();
   }
   function fcRender() {
@@ -410,7 +683,7 @@
     card.classList.remove("flipped");
     const total = fc.list.length;
     if (!total) {
-      $("#fcFront").innerHTML = fcTopic.value === "missed" ? "No tenés errores guardados. Hacé un simulacro primero." : "¡No quedan tarjetas pendientes en este tema! 🎉";
+      $("#fcFront").innerHTML = fcTopic.value === "missed" || fcTopic.value === "smart" ? "Todavía no hay preguntas falladas. Hacé un simulacro primero." : "¡No quedan tarjetas pendientes en este tema! 🎉";
       $("#fcBack").textContent = ""; $("#fcExtra").textContent = ""; $("#fcFrontTopic").textContent = ""; $("#fcBackTopic").textContent = "";
       $("#fcCount").textContent = "0 / 0";
     } else {
@@ -441,6 +714,7 @@
     const q = fc.list[fc.i];
     const known = new Set(store.get("known", []));
     knownFlag ? known.add(q.id) : known.delete(q.id);
+    recordAnswer(q.id, knownFlag);
     store.set("known", [...known]);
     if (knownFlag && fcMode.value === "pending") {
       fc.list.splice(fc.i, 1);
@@ -466,6 +740,7 @@
   // ───────── inicio ─────────
   renderTemario();
   renderSenales();
+  renderPractico();
   renderFuentes();
   renderLevels();
   fcBuild();

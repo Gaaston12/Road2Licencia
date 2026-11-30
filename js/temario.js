@@ -6,7 +6,7 @@
 window.TEMARIO = [
 {
   id: "tramite", icon: "🪪", title: "El trámite y el examen",
-  src: "Manual del Conductor, cap. VII (7.5) · Conducción Consciente",
+  src: "Manual del Conductor, cap. VII (7.5) · Conducción Consciente · Guía de Trámites de la Municipalidad de Córdoba (2026)",
   html: `
 <p>Para sacar la licencia por primera vez tenés que pasar por varias etapas. Todas son <strong>obligatorias</strong> y las evaluaciones son <strong>eliminatorias</strong>: si no aprobás una, no seguís.</p>
 <ol>
@@ -18,6 +18,18 @@ window.TEMARIO = [
   <li><strong>Examen práctico de idoneidad conductiva</strong>: comprueba que sabés manejar el tipo de vehículo de la clase que pedís.</li>
 </ol>
 <div class="callout tip"><b>Dato de Conducción Consciente</b><p>Recomiendan rendir el teórico <em>antes</em> de empezar las clases prácticas. En su simulador piden <strong>90% de aciertos</strong> para aprobar, y las respuestas en blanco cuentan como incorrectas.</p></div>
+<h3>En la Ciudad de Córdoba (Guía de Trámites oficial, 2026)</h3>
+<p>La Municipalidad publica el paso a paso en su <a href="https://guiadetramites.cordoba.gob.ar" target="_blank" rel="noopener">Guía de Trámites</a>. Lo más importante:</p>
+<ul>
+  <li><strong>La primera licencia es siempre presencial.</strong> Para la clase A (motos) son <span class="key">3 etapas con turno</span>: (1) curso presencial, obligatorio y <strong>gratuito</strong> en el Centro de Capacitación de Tránsito (también hay cupos sin turno a las 8:00 lunes, miércoles y viernes), (2) examen teórico más examen médico y (3) examen práctico.</li>
+  <li>Las clases <strong>B y F</strong> por primera vez también son presenciales. Lo mismo si tu licencia está <span class="key">vencida hace más de 2 años</span> o es de otra localidad y no es nacional.</li>
+  <li><strong>Renovación digital</strong> (A, B y F) en <a href="https://cordoba.gob.ar/mi-licencia-digital/" target="_blank" rel="noopener">Mi Licencia Digital</a>: se hace 100% online desde <span class="key">6 meses antes</span> del vencimiento hasta 1 año después, siempre que no hayas iniciado otro trámite de licencia en un CPC en los últimos 6 meses.</li>
+  <li><strong>Duplicado digital</strong> por pérdida o robo, y cambio de datos si hacés el trámite dentro de los <span class="key">90 días</span> del cambio de DNI.</li>
+  <li><strong>Cambio de domicilio:</strong> hay que hacer el canje dentro de los <span class="key">90 días</span>.</li>
+  <li><strong>Ampliar a moto</strong> (si ya tenés otra clase): edad mínima 21 y máxima 69 años.</li>
+  <li><strong>Profesionales D:</strong> D1 hasta 8 plazas, D2 de más de 8 hasta 20 y D3 de más de 20. Las clases C, E y G por primera vez también se tramitan presencialmente.</li>
+</ul>
+<div class="callout warn"><b>Antes de sacar turno</b><p>Requisitos, costos y horarios cambian. Confirmá todo en la Guía de Trámites el mismo día que pedís el turno.</p></div>
 <h3>Permiso de aprendizaje</h3>
 <p>Según el material de Conducción Consciente, para practicar en la calle se tramita un permiso de aprendizaje (clases A, B y C), hasta <span class="key">12 meses antes</span> de la edad mínima, con el teórico y el psicofísico aprobados. El <strong>tutor</strong> debe tener licencia (clase B como mínimo) y es responsable de las faltas. El auto lleva el cartel de <strong>APRENDIZ</strong>: letra <span class="key">A blanca sobre fondo azul</span>.</p>
 <h3>Documentación para circular</h3>
@@ -33,6 +45,7 @@ window.TEMARIO = [
 <div class="remember"><h4>Para recordar</h4><ul>
 <li>Exámenes: psicofísico → teórico → detección de fallas → práctico.</li>
 <li>El teórico abarca: ética y ciudadanía, conducción, señalamiento y legislación.</li>
+<li>En Córdoba Capital la primera licencia es presencial; la renovación puede ser digital (6 meses antes a 1 año después del vencimiento).</li>
 </ul></div>`
 },
 {

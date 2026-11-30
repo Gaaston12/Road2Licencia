@@ -6,7 +6,7 @@
   <title>Road2Licencia</title>
   <meta name="description" content="Material de estudio y simulador del examen teórico para la licencia de conducir en Córdoba.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='30,2 70,2 98,30 98,70 70,98 30,98 2,70 2,30' fill='%23c62828'/%3E%3Ctext x='50' y='62' font-size='30' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EPARE%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -19,6 +19,7 @@
       <a href="#inicio" data-nav="inicio">Inicio</a>
       <a href="#temario" data-nav="temario">Temario</a>
       <a href="#senales" data-nav="senales">Señales</a>
+      <a href="#practico" data-nav="practico">Práctico</a>
       <a href="#simulador" data-nav="simulador">Simulador</a>
       <a href="#tarjetas" data-nav="tarjetas">Tarjetas</a>
       <a href="#fuentes" data-nav="fuentes">Fuentes</a>
@@ -50,10 +51,15 @@
           <h3>Señales</h3>
           <p>Reglamentarias, preventivas, informativas, transitorias, demarcación horizontal y semáforos.</p>
         </a>
+        <a class="home-card" href="#practico" data-nav="practico">
+          <span class="hc-icon">🚗</span>
+          <h3>Práctico</h3>
+          <p>Testigos del tablero, controles antes de manejar, maniobras paso a paso y consejos para el examen práctico.</p>
+        </a>
         <a class="home-card" href="#simulador" data-nav="simulador">
           <span class="hc-icon">📝</span>
           <h3>Simulador</h3>
-          <p>Básico (10), intermedio (20), avanzado (25) y conductor (30 preguntas). Con temporizador opcional y explicación de cada error.</p>
+          <p>Básico (10), intermedio (20), avanzado (25) y conductor (30 preguntas). Con modo práctica, temporizador opcional y explicación de cada error.</p>
         </a>
         <a class="home-card" href="#fuentes" data-nav="fuentes">
           <span class="hc-icon">📚</span>
@@ -67,7 +73,9 @@
         </a>
       </div>
 
+      <div class="panel import-banner" id="importBanner" hidden></div>
       <div class="panel" id="statsPanel"></div>
+      <div class="panel" id="syncPanel"></div>
 
       <div class="panel note">
         <h3>Antes de empezar</h3>
@@ -94,19 +102,44 @@
       <div id="senalesContent"></div>
     </section>
 
+    <!-- PRÁCTICO -->
+    <section class="view" id="view-practico" hidden>
+      <h1>Práctico</h1>
+      <p class="lead">Lo que te sirve para el examen práctico y para la prueba de detección de fallas: qué significa cada luz del tablero, qué revisar antes de salir y cómo hacer las maniobras.</p>
+      <div id="practicoContent"></div>
+    </section>
+
     <!-- SIMULADOR -->
     <section class="view" id="view-simulador" hidden>
       <div id="simSetup">
         <h1>Simulador de examen</h1>
         <p class="lead">Elegí un nivel. Cada nivel tiene más preguntas y preguntas más difíciles. Las preguntas y el orden de las opciones cambian en cada intento.</p>
         <div class="grid levels" id="levelCards"></div>
-        <div class="panel options-row">
-          <label class="switch">
-            <input type="checkbox" id="timerToggle">
-            <span class="slider"></span>
-            <span>Activar temporizador</span>
-          </label>
-          <span class="muted" id="timerInfo">Sin límite de tiempo.</span>
+        <div class="panel options-panel">
+          <div class="options-row">
+            <label class="switch">
+              <input type="checkbox" id="practiceToggle">
+              <span class="slider"></span>
+              <span>Modo práctica</span>
+            </label>
+            <span class="muted" id="practiceInfo"></span>
+          </div>
+          <div class="options-row">
+            <label class="switch">
+              <input type="checkbox" id="smartToggle">
+              <span class="slider"></span>
+              <span>Repaso inteligente</span>
+            </label>
+            <span class="muted" id="smartInfo"></span>
+          </div>
+          <div class="options-row">
+            <label class="switch">
+              <input type="checkbox" id="timerToggle">
+              <span class="slider"></span>
+              <span>Activar temporizador</span>
+            </label>
+            <span class="muted" id="timerInfo">Sin límite de tiempo.</span>
+          </div>
         </div>
       </div>
 
@@ -194,10 +227,11 @@
     <p>Material de estudio personal basado en el <em>Manual del Conductor</em> (Policía Caminera de Córdoba), la <em>Guía del Buen Conductor</em> (Municipalidad de Córdoba), el material teórico del Instituto Conducción Consciente, la Ley Nacional de Tránsito 24.449, la Ley Provincial 8.560, la Ley Provincial 10.181, la Ley Nacional 27.714 y el Decreto 196/2025. No es un sitio oficial.</p>
   </footer>
 
-  <script src="js/senales.js?v=4"></script>
-  <script src="js/temario.js?v=4"></script>
-  <script src="js/preguntas.js?v=4"></script>
-  <script src="js/fuentes.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/senales.js?v=5"></script>
+  <script src="js/practico.js?v=5"></script>
+  <script src="js/temario.js?v=5"></script>
+  <script src="js/preguntas.js?v=5"></script>
+  <script src="js/fuentes.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
