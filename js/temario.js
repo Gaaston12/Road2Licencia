@@ -37,7 +37,7 @@ window.TEMARIO = [
 },
 {
   id: "vigente", icon: "🆕", title: "Normativa vigente (Córdoba y Nación)",
-  src: "Ley Nacional 27.714 · Ley Provincial 10.181 · Ley Provincial 8.560 · Decreto Nacional 196/2025 · Policía Caminera",
+  src: "Ley Nacional 27.714 · Ley Provincial 10.181 · Ley Provincial 8.560 (reforma 2026) · Decreto Nacional 196/2025 · Municipalidad de Córdoba (Guía de Estudio 2026) · Policía Caminera",
   html: `
 <p>El manual de la Caminera es de 2014. Desde entonces cambiaron varias reglas importantes. <strong>Si una cifra de este tema contradice al manual, vale la de este tema.</strong></p>
 
@@ -81,6 +81,35 @@ window.TEMARIO = [
   <li>El examen teórico (ética ciudadana, conducción, señalamiento y legislación) puede ser presencial o remoto, según la jurisdicción.</li>
 </ul>
 
+<h3>Novedades 2026 en Córdoba <span class="tag warn">Nuevo</span></h3>
+<p><strong>Reforma de la Ley Provincial 8.560 (vigente desde enero de 2026).</strong> Lo que más se pregunta:</p>
+<ul>
+  <li><strong>Luces encendidas siempre</strong> en rutas nacionales y provinciales, tramos señalizados y túneles, de día y de noche.</li>
+  <li><strong>Motos:</strong> luces bajas o diurnas encendidas <span class="key">todo el día y en todo lugar</span>.</li>
+  <li>Las <strong>luces diurnas automáticas</strong> (las que se prenden al arrancar el auto) son válidas en lugar de las bajas.</li>
+  <li>Con <strong>lluvia intensa, niebla, humo o polvo</strong>: luces bajas obligatorias, y antiniebla si corresponde.</li>
+  <li><strong>Controles digitales:</strong> cámaras y dispositivos electrónicos, presenciales o remotos, pueden constatar infracciones en rutas, peajes y corredores viales.</li>
+  <li><strong>Notificaciones:</strong> al domicilio de la licencia o al <strong>domicilio electrónico</strong> (Ciudadano Digital, CiDi).</li>
+  <li><strong>Juzgamiento:</strong> la falta se juzga donde se cometió, pero si vivís a más de <span class="key">60 km</span> del juzgado podés hacer el descargo en tu jurisdicción.</li>
+  <li><strong>Sanciones:</strong> siguen siendo leves, graves y muy graves. Se suman <strong>trabajo comunitario</strong>, <strong>cursos obligatorios</strong> de seguridad vial y <strong>apercibimientos sin multa</strong>, que cuentan si reincidís.</li>
+</ul>
+<p><strong>Nueva Guía de Estudio de la Municipalidad de Córdoba (noviembre de 2026).</strong> Reúne la Ley 24.449 y las normas locales en un solo material, que la Municipalidad presenta como de consulta obligatoria para el teórico. Sus cuestionarios de práctica hacen foco en:</p>
+<ul>
+  <li><strong>Prioridades de paso</strong> en rotondas, avenidas y cruces.</li>
+  <li><strong>Alcohol cero</strong> al volante.</li>
+  <li><strong>Conducción en montaña</strong> (sierras): freno motor, bocina en curvas cerradas, luces en túneles.</li>
+  <li>Circulación cerca del <strong>transporte público y escolar</strong>.</li>
+</ul>
+<p><strong>Trámite en Córdoba Capital (2026).</strong></p>
+<ul>
+  <li>Turno online en <strong>MiDocta</strong> (reemplazó a VeDi), con usuario CiDi.</li>
+  <li>Antes del turno: <strong>Curso Nacional de Educación Vial</strong> digital de la ANSV (certificado impreso; <em>no reemplaza</em> el teórico municipal) y boleta del <strong>CENAT</strong> pagada con al menos <span class="key">48 horas</span> de anticipación.</li>
+  <li>El día del turno, en orden: documentación → apto médico (con declaración jurada) → <strong>teórico presencial</strong> → práctico → pago de la tasa → emisión.</li>
+  <li>Para el práctico: auto con cédula, seguro e ITV vigentes.</li>
+  <li>La licencia sale en formato <strong>digital</strong> (Mi Argentina / MiDocta).</li>
+</ul>
+<div class="callout warn"><b>Confirmá antes de ir</b><p>Estos datos vienen de noticias y guías de trámite de 2026, no del texto oficial. Revisá la Guía de Trámites de la Municipalidad (guiadetramites.cordoba.gob.ar) y bajá la Guía de Estudio oficial desde cordoba.gob.ar.</p></div>
+
 <h3>Ley Provincial de Tránsito 8.560 (Córdoba)</h3>
 <ul>
   <li><strong>Edades mínimas:</strong> <span class="key">21 años</span> para las clases C, D y E (profesionales); <span class="key">18 años</span> para las demás; <span class="key">16 años</span> para ciclomotores de hasta 50 cc y sin pasajeros.</li>
@@ -105,6 +134,7 @@ window.TEMARIO = [
 <li>Inhabilitación: hasta 0,4 g/l → 3 meses · 0,4-0,55 → 6 meses · más de 0,55 → 1 año.</li>
 <li>Puntos: 20 iniciales · el curso devuelve 4 · 2 años sin faltas devuelven los 20.</li>
 <li>Córdoba: B desde los 18 · profesionales desde los 21 con 1 año de B.</li>
+<li>2026: luces siempre encendidas en rutas · motos con luces todo el tiempo · lluvia/niebla: bajas.</li>
 </ul></div>`
 },
 {

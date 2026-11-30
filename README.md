@@ -29,4 +29,4 @@ El progreso (mejores notas, tarjetas sabidas) se guarda en el navegador.
 - `js/senales.js`: señales dibujadas en SVG
 - `js/app.js`: navegación, simulador y tarjetas
 
-> Material de estudio personal, no es un sitio oficial. El manual de la Caminera es de 2014: donde la ley cambió (por ejemplo, alcohol cero por la Ley 27.714) está marcado en la página.
+> Material de estudio personal, no es un sitio oficial. Actualizado a noviembre de 2026 (reforma de la Ley 8.560, Guía de Estudio municipal y trámite en MiDocta). El manual de la Caminera es de 2014: donde la ley cambió (por ejemplo, alcohol cero por la Ley 27.714) está marcado en la página.

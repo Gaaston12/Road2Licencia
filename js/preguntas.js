@@ -12,6 +12,8 @@ const L10181 = "Ley Provincial 10.181 (Córdoba)";
 const L8560 = "Ley Provincial de Tránsito 8.560 (Córdoba)";
 const D196 = "Decreto Nacional 196/2025";
 const CAM = "Policía Caminera de Córdoba";
+const L8560R = "Reforma Ley 8.560 (Córdoba, 2026)";
+const MUNI = "Guía de Estudio Municipalidad de Córdoba (2026)";
 
 const R = [
 // ───────────── NIVEL 1 · BÁSICO ─────────────
@@ -278,6 +280,20 @@ const R = [
 [4,"vigente","En Córdoba, ¿a qué equivale una Unidad Fija (U.F.) de multa?",["Al precio de un litro de nafta","A un salario mínimo","A 100 pesos fijos","Al valor de la patente"],"Las multas de la Ley 8.560 se calculan en U.F. equivalentes al precio de un litro de nafta.",L10181],
 [4,"vigente","Si pagás una multa provincial dentro de los 10 días, ¿qué beneficio tenés?",["50% de descuento","No hay beneficio","Se anula la multa","Recuperás puntos"],"El art. 121 de la Ley 8.560 prevé una reducción del 50% por pago dentro de los 10 días.",L10181],
 [4,"vigente","¿Qué certificado nacional se pide para tramitar la licencia?",["El CENAT (Certificado Nacional de Antecedentes de Tránsito)","El certificado de domicilio policial","La partida de nacimiento","El título secundario"],"Junto con el libre deuda de multas municipales y de la Caminera, se pide el CENAT.","Requisitos de licencia en Córdoba"],
+// ───────────── NOVEDADES 2026 (Córdoba) ─────────────
+[1,"vigente","Desde la reforma de 2026 de la Ley 8.560, en las rutas de Córdoba las luces van:",["Encendidas siempre, de día y de noche","Solo de noche","Solo con lluvia","Apagadas de día para ahorrar batería"],"La reforma de 2026 exige circular con luces encendidas en todo momento en rutas nacionales, provinciales, tramos señalizados y túneles.",L8560R],
+[1,"vigente","En Córdoba, las motos deben llevar las luces encendidas:",["Todo el día y en todo lugar","Solo en ruta","Solo de noche","Solo en túneles"],"Desde 2026 las motos circulan con luces bajas o diurnas encendidas siempre, en ciudad y en ruta.",L8560R],
+[2,"vigente","Con lluvia intensa, niebla, humo o polvo, ¿qué luces son obligatorias?",["Las bajas, y las antiniebla si corresponde","Las altas","Solo las balizas","Ninguna en particular"],"Las luces altas encandilan y rebotan en la niebla. La reforma de 2026 exige bajas y antiniebla si corresponde.",L8560R],
+[2,"vigente","¿Las luces diurnas automáticas sirven en lugar de las luces bajas en las rutas de Córdoba?",["Sí, la reforma de 2026 las acepta","No, siempre hay que prender las bajas a mano","Solo en autopistas","Solo en motos"],"La reforma de la Ley 8.560 valida los sistemas automáticos que se encienden al poner en marcha el vehículo.",L8560R],
+[3,"vigente","Te hacen una multa en una ruta de Córdoba a más de 60 km de donde vivís. ¿Dónde podés hacer el descargo?",["En la jurisdicción de tu domicilio, si está registrado","Solo donde se cometió la falta","Únicamente por correo postal","No se puede hacer descargo"],"La reforma de 2026 permite el descargo en tu jurisdicción si vivís a más de 60 km del juzgado.",L8560R],
+[3,"vigente","¿A dónde te pueden notificar una infracción provincial desde la reforma de 2026?",["Al domicilio de la licencia o al domicilio electrónico (CiDi)","Solo en persona en la ruta","Solo a la casa de tus padres","Al taller mecánico"],"Se suma el domicilio administrativo electrónico, vinculado a Ciudadano Digital.",L8560R],
+[3,"vigente","¿Qué sanciones se sumaron con la reforma 2026 de la Ley 8.560?",["Trabajo comunitario, cursos obligatorios y apercibimientos sin multa","Prisión inmediata por cualquier falta","Quita del auto en todos los casos","Ninguna, solo subieron las multas"],"Se agregaron trabajo comunitario, instrucciones especiales (cursos) y apercibimientos que cuentan para la reincidencia.",L8560R],
+[2,"vigente","¿Pueden usarse cámaras y dispositivos electrónicos para constatar infracciones en rutas de Córdoba?",["Sí, presenciales o remotos","No, solo vale el acta de un agente","Solo en la ciudad","Solo en peajes con barrera"],"La reforma de 2026 habilita la tecnología digital para detectar y registrar infracciones en rutas, peajes y corredores.",L8560R],
+[1,"tramite","El curso digital de educación vial de la ANSV, ¿reemplaza el examen teórico de la Municipalidad de Córdoba?",["No, igual hay que rendir el teórico municipal","Sí, lo reemplaza","Solo para mayores de 25","Solo si se aprueba con 100%"],"El curso nacional es un requisito previo. El teórico se rinde igual el día del turno.",MUNI],
+[2,"tramite","En Córdoba Capital, ¿con cuánta anticipación hay que pagar el CENAT antes del turno?",["Al menos 48 horas","El mismo día","Una semana después","No hace falta pagarlo"],"La boleta CENAT tiene que estar pagada con al menos 48 horas de anticipación.",MUNI],
+[2,"tramite","El día del turno en Córdoba Capital, ¿qué orden siguen las etapas?",["Documentación, apto médico, teórico, práctico, pago y emisión","Práctico, teórico y después médico","Pago, emisión y después los exámenes","Teórico online desde casa y emisión"],"El orden es: documentación → apto médico → teórico presencial → práctico → tasa → emisión de la licencia.",MUNI],
+[3,"prioridades","Según la nueva Guía de Estudio municipal, ¿quién tiene prioridad en una rotonda: el que está por entrar o el que ya circula?",["El que ya circula dentro de la rotonda","El que está por entrar","El que viene por la derecha para entrar","El que toca bocina"],"Dentro de la rotonda se tiene prioridad sobre quien ingresa. Es uno de los temas destacados de los cuestionarios 2026.",MUNI],
+[3,"conduccion","Un colectivo escolar está detenido subiendo chicos. ¿Qué hacés?",["Bajo la velocidad y paso con extrema precaución, o espero","Lo paso rápido por la izquierda","Toco bocina para que se apure","Lo adelanto por la derecha"],"Cerca del transporte escolar puede haber chicos cruzando de golpe. Velocidad mínima y máxima atención.",MUNI],
 ];
 
 const TOPICS = {
