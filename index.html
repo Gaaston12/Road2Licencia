@@ -21,6 +21,7 @@
       <a href="#senales" data-nav="senales">Señales</a>
       <a href="#simulador" data-nav="simulador">Simulador</a>
       <a href="#tarjetas" data-nav="tarjetas">Tarjetas</a>
+      <a href="#fuentes" data-nav="fuentes">Fuentes</a>
       <button class="theme-btn" id="themeBtn" title="Cambiar tema claro / oscuro" aria-label="Cambiar tema">◐</button>
     </nav>
   </header>
@@ -53,6 +54,11 @@
           <span class="hc-icon">📝</span>
           <h3>Simulador</h3>
           <p>Básico (10), intermedio (20), avanzado (25) y conductor (30 preguntas). Con temporizador opcional y explicación de cada error.</p>
+        </a>
+        <a class="home-card" href="#fuentes" data-nav="fuentes">
+          <span class="hc-icon">📚</span>
+          <h3>Fuentes</h3>
+          <p>Los manuales, leyes y guías en los que se basa todo, con enlaces a los originales.</p>
         </a>
         <a class="home-card" href="#tarjetas" data-nav="tarjetas">
           <span class="hc-icon">🃏</span>
@@ -128,6 +134,20 @@
       <div id="simResult" hidden></div>
     </section>
 
+    <!-- FUENTES -->
+    <section class="view" id="view-fuentes" hidden>
+      <h1>Fuentes</h1>
+      <p class="lead">Toda la documentación que usa la app, ordenada de la más vieja a la más nueva. Cada fuente dice qué aporta, en qué temas se usa y si sigue vigente.</p>
+      <div class="src-legend">
+        <span><i class="st vigente"></i>Vigente</span>
+        <span><i class="st parcial"></i>Vigente con partes desactualizadas</span>
+        <span><i class="st referencia"></i>Referencia o material de apoyo</span>
+      </div>
+      <div class="chips" id="srcFilters"></div>
+      <div class="src-summary" id="srcSummary"></div>
+      <ol class="timeline" id="srcTimeline"></ol>
+    </section>
+
     <!-- TARJETAS -->
     <section class="view" id="view-tarjetas" hidden>
       <h1>Tarjetas de estudio</h1>
@@ -177,6 +197,7 @@
   <script src="js/senales.js"></script>
   <script src="js/temario.js"></script>
   <script src="js/preguntas.js"></script>
+  <script src="js/fuentes.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

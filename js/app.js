@@ -26,7 +26,7 @@
   });
 
   // ───────── navegación ─────────
-  const views = ["inicio", "temario", "senales", "simulador", "tarjetas"];
+  const views = ["inicio", "temario", "senales", "simulador", "tarjetas", "fuentes"];
   const menuBtn = $("#menuBtn"), nav = $("#mainnav");
   menuBtn.addEventListener("click", () => {
     const open = nav.classList.toggle("open");
@@ -85,7 +85,7 @@
       T.map((c, i) => `
       <section class="chapter" id="cap-${c.id}">
         <h2>${c.icon} ${i + 1}. ${esc(c.title)}</h2>
-        <p class="src">Fuente: ${esc(c.src)}</p>
+        <p class="src">Fuente: ${esc(c.src)} · <a href="#fuentes">ver fuentes</a></p>
         ${c.html}
         <p style="margin-top:14px"><a class="btn small" href="#tarjetas" data-topic="${c.id}">Repasar este tema con tarjetas →</a></p>
       </section>`).join("");
@@ -157,6 +157,45 @@
       </div>
       <div class="callout"><b>Jerarquía</b><p>Agente de tránsito y transitorias → semáforos → señales verticales → demarcación horizontal.</p></div>`;
     $("#senalesContent").innerHTML = html;
+  }
+
+  // ───────── fuentes ─────────
+  function renderFuentes() {
+    const F = window.FUENTES.slice().sort((a, b) => a.year - b.year);
+    const titles = Object.fromEntries(window.TEMARIO.map((c) => [c.id, c.title]));
+    const groups = [
+      ["all", "Todas", () => true],
+      ["normas", "Leyes y decretos", (f) => /Ley|Decreto/.test(f.kind)],
+      ["oficial", "Manuales y guías oficiales", (f) => /Manual|Guía|Nota oficial|Página oficial/.test(f.kind)],
+      ["estudio", "Material de estudio", (f) => /Material|Sitio/.test(f.kind)],
+    ];
+    const statusTxt = { vigente: "Vigente", parcial: "Partes desactualizadas", referencia: "Referencia" };
+    const statusCls = { vigente: "good", parcial: "warn", referencia: "" };
+    let current = "all";
+    function draw() {
+      const f = groups.find((g) => g[0] === current)[2];
+      const list = F.filter(f);
+      $("#srcFilters").innerHTML = groups.map(([id, name, fn]) => `<button class="chip ${id === current ? "active" : ""}" data-g="${id}">${name} (${F.filter(fn).length})</button>`).join("");
+      $("#srcSummary").textContent = `${list.length} fuentes · ${list.filter((x) => x.status === "vigente").length} vigentes`;
+      $("#srcTimeline").innerHTML = list.map((x) => `
+        <li class="tl-item ${x.status}">
+          <div class="tl-year">${x.year}</div>
+          <article class="src-card">
+            <div class="tags"><span class="tag">${esc(x.kind)}</span><span class="tag">${esc(x.scope)}</span><span class="tag ${statusCls[x.status]}">${statusTxt[x.status]}</span></div>
+            <h3>${esc(x.title)}</h3>
+            <p class="issuer">${esc(x.issuer)}</p>
+            <p>${esc(x.summary)}</p>
+            <ul>${x.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+            ${x.note ? `<div class="src-note">⚠️ ${esc(x.note)}</div>` : ""}
+            <div class="src-foot">
+              <div class="src-used">${x.used.length ? "Se usa en: " + x.used.map((u) => `<a href="#temario/${u}">${esc(titles[u] || u)}</a>`).join("") : "Índice de los materiales de estudio"}</div>
+              ${x.url ? `<a class="btn small" href="${x.url}" target="_blank" rel="noopener">Abrir original ↗</a>` : `<span class="muted" style="font-size:.85rem">Citada en el manual</span>`}
+            </div>
+          </article>
+        </li>`).join("");
+    }
+    $("#srcFilters").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (b) { current = b.dataset.g; draw(); } });
+    draw();
   }
 
   // ───────── simulador ─────────
@@ -427,6 +466,7 @@
   // ───────── inicio ─────────
   renderTemario();
   renderSenales();
+  renderFuentes();
   renderLevels();
   fcBuild();
   route();
