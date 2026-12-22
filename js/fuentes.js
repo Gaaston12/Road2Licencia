@@ -157,4 +157,14 @@ window.FUENTES = [
     points: ["Primera licencia siempre presencial; clase A en 3 etapas con turno y curso gratuito", "Renovación digital de A, B y F desde 6 meses antes hasta 1 año después del vencimiento", "Duplicado digital y canje por cambio de domicilio dentro de los 90 días", "Ampliación a moto: de 21 a 69 años; profesionales D1, D2 y D3 según las plazas"],
     used: ["tramite"],
   },
+  {
+    id: "edecom", year: 2020, kind: "Material de estudio", scope: "Río Cuarto (Córdoba)", status: "parcial",
+    title: "Teóricos del curso virtual de Edecom",
+    issuer: "Edecom, Municipalidad de Río Cuarto (sin fecha; cita datos de 2019)",
+    url: null, view: "#edecom",
+    summary: "Los 11 apuntes que entrega Edecom para rendir el teórico en Río Cuarto. Están completos en la sección Edecom.",
+    points: ["Licencia, educación vial y aclaraciones de la Ley 8.560", "Triángulo de accidentología: factor humano, vehículo, vía pública y ambiente", "Señalización horizontal, mecánica ligera y normas generales de circulación"],
+    note: "Cita límites de alcohol de la ordenanza de Río Cuarto (0,5 / 0,2 / 0,0) y la tarjeta azul, que ya no se emite.",
+    used: [],
+  },
 ];

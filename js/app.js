@@ -26,7 +26,7 @@
   });
 
   // ───────── navegación ─────────
-  const views = ["inicio", "temario", "senales", "practico", "simulador", "tarjetas", "fuentes"];
+  const views = ["inicio", "temario", "edecom", "senales", "practico", "simulador", "tarjetas", "fuentes"];
   const menuBtn = $("#menuBtn"), nav = $("#mainnav");
   menuBtn.addEventListener("click", () => {
     const open = nav.classList.toggle("open");
@@ -36,7 +36,7 @@
   function route() {
     let hash = location.hash.replace("#", "") || "inicio";
     if (hash.startsWith("importar=")) { pendingImport(hash.slice(9)); hash = "inicio"; history.replaceState(null, "", "#inicio"); }
-    const [view, sub] = hash.split("/");
+    const [view, sub, part] = hash.split("/");
     const v = views.includes(view) ? view : "inicio";
     views.forEach((id) => { $("#view-" + id).hidden = id !== v; });
     $$(".mainnav a").forEach((a) => a.classList.toggle("active", a.dataset.nav === v));
@@ -48,6 +48,7 @@
     } else {
       window.scrollTo(0, 0);
     }
+    if (v === "edecom") { window.scrollTo({ top: 0, behavior: "instant" }); renderEdecom(sub, part); }
     if (v === "tarjetas") fcRender();
     if (v === "simulador" && !sim) {
       $("#simResult").hidden = true; $("#simRun").hidden = true; $("#simSetup").hidden = false;
@@ -303,6 +304,94 @@
     });
   }
 
+  // ───────── teóricos de Edecom ─────────
+  // Vista de lectura: #edecom (índice), #edecom/<apunte>, #edecom/<apunte>/<sección>
+  let edOpen = null;
+  function renderEdecom(id, part) {
+    const D = window.EDECOM;
+    const read = new Set(store.get("edread", []));
+    const i = D.findIndex((d) => d.id === id);
+    const label = (d) => `Tema ${d.num}${d.extra ? " · complementario" : ""}`;
+    $("#edToc").innerHTML = `<div class="toc-title">Teóricos de Edecom</div>
+      <a href="#edecom" class="${i < 0 ? "active" : ""}">Índice</a>` +
+      D.map((d) => `<a href="#edecom/${d.id}" class="${d.id === id ? "active" : ""}${d.extra ? " ed-extra" : ""}">${read.has(d.id) ? "✓ " : ""}${d.num}. ${esc(d.title)}</a>`).join("");
+    const act = $("#edToc .active");
+    if (act && $("#edToc").scrollWidth > $("#edToc").clientWidth) $("#edToc").scrollLeft = act.offsetLeft - 40;
+    if (i < 0) {
+      edOpen = null;
+      const last = D.find((d) => d.id === store.get("edlast", null));
+      $("#edContent").innerHTML = `
+        <h1 style="margin-top:0">Teóricos de Edecom</h1>
+        <p class="lead">El material del curso virtual que da <strong>Edecom (Río Cuarto)</strong> para rendir el teórico, con el texto completo de los 11 apuntes. Son ${D.reduce((a, d) => a + d.mins, 0)} minutos de lectura. El examen se aprueba con <span class="key">90%</span>.</p>
+        ${last && !read.has(last.id) ? `<p><a class="btn primary" href="#edecom/${last.id}">Seguir con: ${esc(last.title)} →</a></p>` : ""}
+        <p class="muted">Leíste ${D.filter((d) => read.has(d.id)).length} de ${D.length} apuntes.</p>
+        <div class="progress"><div class="progress-bar" style="width:${(D.filter((d) => read.has(d.id)).length / D.length) * 100}%"></div></div>
+        <div class="ed-index">${D.map((d) => `
+          <a class="home-card ed-card${d.extra ? " ed-extra" : ""}" href="#edecom/${d.id}">
+            <span class="ed-num">${label(d)}</span>
+            <h3>${esc(d.title)}</h3>
+            <p>${d.mins} min de lectura${read.has(d.id) ? ' · <span class="tag good">✓ Leído</span>' : ""}</p>
+          </a>`).join("")}</div>
+        <div class="callout warn"><b>Ojo: diferencias con el resto de la página</b>
+          <ul>
+            <li><strong>Alcohol:</strong> <a href="#edecom/factor-humano">Factor humano</a> cita los límites de la ordenanza de Río Cuarto (0,5 autos · 0,2 motos · 0,0 transporte). El resto de la página dice alcohol cero, que es lo que rige en las rutas de Córdoba. Preguntá en Edecom cuál toman.</li>
+            <li><strong>Distancia de seguridad:</strong> Edecom la llama regla de los 3 segundos; el temario, de los 2 segundos.</li>
+            <li><strong>Velocidad cerca de escuelas:</strong> Edecom dice 30 km/h; la Ley 24.449, 20 km/h en horario de clases.</li>
+            <li><strong>Casco:</strong> Edecom dice que reduce 50% la posibilidad de muerte; el manual, que evita lesiones en el 80% de los accidentes.</li>
+          </ul>
+          <p>Si rendís en Río Cuarto, estudiá lo que dice Edecom.</p></div>
+        <p class="muted small-note">El texto es el original de Edecom. Lo único agregado son los recuadros «Nota de Road2Licencia».</p>`;
+      return;
+    }
+    const d = D[i], prev = D[i - 1], next = D[i + 1];
+    store.set("edlast", d.id);
+    if (edOpen !== d.id) {
+      edOpen = d.id;
+      $("#edContent").innerHTML = `
+        <section class="chapter ed-doc">
+          <p class="ed-num">${label(d)}</p>
+          <h1>${esc(d.title)}</h1>
+          <p class="src">Edecom, Municipalidad de Río Cuarto · ${d.mins} min de lectura</p>
+          <div class="ed-tools"><span class="muted">Tamaño de letra</span>
+            <button class="btn small" data-fs="-1" aria-label="Achicar la letra">A−</button>
+            <button class="btn small" data-fs="1" aria-label="Agrandar la letra">A+</button></div>
+          ${d.toc.length > 1 ? `<details class="ed-secs"><summary>En este apunte (${d.toc.length} secciones)</summary><ol>${d.toc.map((t, k) => `<li><a href="#edecom/${d.id}/${k + 1}">${esc(t.replace(/^\d+\.\s+/, ""))}</a></li>`).join("")}</ol></details>` : ""}
+          <div class="ed-body">${d.html}</div>
+          <div class="ed-done"><button class="btn" id="edRead"></button></div>
+        </section>
+        <div class="ed-nav">
+          ${prev ? `<a class="btn" href="#edecom/${prev.id}">← ${esc(prev.title)}</a>` : "<span></span>"}
+          ${next ? `<a class="btn primary" href="#edecom/${next.id}">${esc(next.title)} →</a>` : `<a class="btn primary" href="#simulador">Hacer un simulacro →</a>`}
+        </div>`;
+      edFont(0);
+      edReadBtn(d.id);
+    }
+    const el = part && document.getElementById(`ed-${d.id}-${part}`);
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: "instant" }), 30);
+  }
+  function edFont(step) {
+    const n = Math.max(-1, Math.min(4, store.get("edfont", 0) + step));
+    if (step) store.set("edfont", n);
+    const b = $("#edContent .ed-body");
+    if (b) b.style.fontSize = `${1.05 + n * 0.1}rem`;
+  }
+  function edReadBtn(id) {
+    const ok = store.get("edread", []).includes(id), b = $("#edRead");
+    b.textContent = ok ? "✓ Leído (tocá para desmarcar)" : "Marcar como leído";
+    b.classList.toggle("good", ok);
+  }
+  $("#edContent").addEventListener("click", (e) => {
+    const f = e.target.closest("[data-fs]");
+    if (f) { edFont(+f.dataset.fs); return; }
+    if (e.target.closest("#edRead")) {
+      const read = new Set(store.get("edread", []));
+      read.has(edOpen) ? read.delete(edOpen) : read.add(edOpen);
+      store.set("edread", [...read]);
+      renderEdecom(edOpen);
+      edReadBtn(edOpen);
+    }
+  });
+
   // ───────── señales ─────────
   function renderSenales() {
     const S = window.SIGNS;
@@ -436,8 +525,8 @@
             <ul>${x.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
             ${x.note ? `<div class="src-note">⚠️ ${esc(x.note)}</div>` : ""}
             <div class="src-foot">
-              <div class="src-used">${x.used.length ? "Se usa en: " + x.used.map((u) => `<a href="#temario/${u}">${esc(titles[u] || u)}</a>`).join("") : "Índice de los materiales de estudio"}</div>
-              ${x.url ? `<a class="btn small" href="${x.url}" target="_blank" rel="noopener">Abrir original ↗</a>` : `<span class="muted" style="font-size:.85rem">Citada en el manual</span>`}
+              <div class="src-used">${x.used.length ? "Se usa en: " + x.used.map((u) => `<a href="#temario/${u}">${esc(titles[u] || u)}</a>`).join("") : (x.view ? `<a href="${x.view}">Leer los apuntes completos</a>` : "Índice de los materiales de estudio")}</div>
+              ${x.url ? `<a class="btn small" href="${x.url}" target="_blank" rel="noopener">Abrir original ↗</a>` : x.view ? "" : `<span class="muted" style="font-size:.85rem">Citada en el manual</span>`}
             </div>
           </article>
         </li>`).join("");
