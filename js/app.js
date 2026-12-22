@@ -48,6 +48,12 @@
     } else {
       window.scrollTo(0, 0);
     }
+    if (v !== "edecom" || sub !== "examen") placeSim(false);
+    if (v === "simulador" && sim && sim.level.ed) {   // hay un examen de Edecom abierto: sigue en su pestaña
+      $("#simRun").hidden = true; $("#simResult").hidden = true; $("#simSetup").hidden = false;
+      renderLevels();
+    }
+    if (v === "simulador" && sim && !sim.level.ed) { $("#simSetup").hidden = true; $("#simResult").hidden = true; $("#simRun").hidden = false; }
     if (v === "edecom") { window.scrollTo({ top: 0, behavior: "instant" }); renderEdecom(sub, part); }
     if (v === "tarjetas") fcRender();
     if (v === "simulador" && !sim) {
@@ -142,7 +148,7 @@
   }
 
   // ───────── pasar el progreso a otro dispositivo ─────────
-  const SYNC_KEYS = { h: "history", b: "best", k: "known", m: "missed", s: "qstats" };
+  const SYNC_KEYS = { h: "history", b: "best", k: "known", m: "missed", s: "qstats", e: "edhist", r: "edread" };
   const b64u = {
     enc(bytes) { let bin = ""; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); },
     dec(str) { str = str.replace(/-/g, "+").replace(/_/g, "/"); while (str.length % 4) str += "="; const bin = atob(str); return Uint8Array.from(bin, (c) => c.charCodeAt(0)); },
@@ -175,6 +181,9 @@
     (d.h || []).forEach((x) => { if (!dates.has(x.date)) hist.push(x); });
     hist.sort((a, b) => a.date.localeCompare(b.date));
     store.set("history", hist.slice(-100));
+    const ed = store.get("edhist", []), edDates = new Set(ed.map((x) => x.date));
+    store.set("edhist", ed.concat((d.e || []).filter((x) => !edDates.has(x.date))).sort((a, b) => a.date.localeCompare(b.date)).slice(-100));
+    store.set("edread", [...new Set(store.get("edread", []).concat(d.r || []))]);
     const best = store.get("best", {});
     Object.entries(d.b || {}).forEach(([k, v]) => { if (best[k] == null || v > best[k]) best[k] = v; });
     store.set("best", best);
@@ -221,7 +230,7 @@
     const el = $("#importBanner");
     el.hidden = false;
     el.innerHTML = `<h3>Progreso de otro dispositivo</h3>
-      <p>Trae ${(d.h || []).length} simulacros, ${(d.k || []).length} tarjetas sabidas y ${Object.keys(d.s || {}).length} preguntas respondidas. Se va a unir con lo que tengas en este dispositivo.</p>
+      <p>Trae ${(d.h || []).length + (d.e || []).length} simulacros, ${(d.k || []).length} tarjetas sabidas y ${Object.keys(d.s || {}).length} preguntas respondidas. Se va a unir con lo que tengas en este dispositivo.</p>
       <div class="sync-actions"><button class="btn small primary" id="impYes">Unir</button><button class="btn small ghost" id="impNo">Cancelar</button></div>`;
     $("#impYes").addEventListener("click", () => { mergeProgress(d); el.hidden = true; renderStats(); renderLevels(); fcBuild(); renderSync("✓ Listo, se unió el progreso."); });
     $("#impNo").addEventListener("click", () => { el.hidden = true; });
@@ -307,16 +316,19 @@
   // ───────── teóricos de Edecom ─────────
   // Vista de lectura: #edecom (índice), #edecom/<apunte>, #edecom/<apunte>/<sección>
   let edOpen = null;
+  const EQ = window.PREGUNTAS_EDECOM;
   function renderEdecom(id, part) {
     const D = window.EDECOM;
     const read = new Set(store.get("edread", []));
     const i = D.findIndex((d) => d.id === id);
     const label = (d) => `Tema ${d.num}${d.extra ? " · complementario" : ""}`;
     $("#edToc").innerHTML = `<div class="toc-title">Teóricos de Edecom</div>
-      <a href="#edecom" class="${i < 0 ? "active" : ""}">Índice</a>` +
+      <a href="#edecom" class="${i < 0 && id !== "examen" ? "active" : ""}">Índice</a>
+      <a href="#edecom/examen" class="${id === "examen" ? "active" : ""}">📝 Simular la rendida</a>` +
       D.map((d) => `<a href="#edecom/${d.id}" class="${d.id === id ? "active" : ""}${d.extra ? " ed-extra" : ""}">${read.has(d.id) ? "✓ " : ""}${d.num}. ${esc(d.title)}</a>`).join("");
     const act = $("#edToc .active");
     if (act && $("#edToc").scrollWidth > $("#edToc").clientWidth) $("#edToc").scrollLeft = act.offsetLeft - 40;
+    if (id === "examen") { edOpen = null; renderEdExam(); return; }
     if (i < 0) {
       edOpen = null;
       const last = D.find((d) => d.id === store.get("edlast", null));
@@ -324,6 +336,7 @@
         <h1 style="margin-top:0">Teóricos de Edecom</h1>
         <p class="lead">El material del curso virtual que da <strong>Edecom (Río Cuarto)</strong> para rendir el teórico, con el texto completo de los 11 apuntes. Son ${D.reduce((a, d) => a + d.mins, 0)} minutos de lectura. El examen se aprueba con <span class="key">90%</span>.</p>
         ${last && !read.has(last.id) ? `<p><a class="btn primary" href="#edecom/${last.id}">Seguir con: ${esc(last.title)} →</a></p>` : ""}
+        <a class="panel ed-cta" href="#edecom/examen"><span><b>📝 Simular la rendida</b><span class="muted">${EQ.length} preguntas sacadas de estos apuntes. Se aprueba con 90%, como en Edecom.</span></span><span aria-hidden="true">→</span></a>
         <p class="muted">Leíste ${D.filter((d) => read.has(d.id)).length} de ${D.length} apuntes.</p>
         <div class="progress"><div class="progress-bar" style="width:${(D.filter((d) => read.has(d.id)).length / D.length) * 100}%"></div></div>
         <div class="ed-index">${D.map((d) => `
@@ -357,11 +370,11 @@
             <button class="btn small" data-fs="1" aria-label="Agrandar la letra">A+</button></div>
           ${d.toc.length > 1 ? `<details class="ed-secs"><summary>En este apunte (${d.toc.length} secciones)</summary><ol>${d.toc.map((t, k) => `<li><a href="#edecom/${d.id}/${k + 1}">${esc(t.replace(/^\d+\.\s+/, ""))}</a></li>`).join("")}</ol></details>` : ""}
           <div class="ed-body">${d.html}</div>
-          <div class="ed-done"><button class="btn" id="edRead"></button></div>
+          <div class="ed-done"><button class="btn" id="edRead"></button> <button class="btn" data-edsim="${d.id}">Practicar con preguntas de este apunte</button></div>
         </section>
         <div class="ed-nav">
           ${prev ? `<a class="btn" href="#edecom/${prev.id}">← ${esc(prev.title)}</a>` : "<span></span>"}
-          ${next ? `<a class="btn primary" href="#edecom/${next.id}">${esc(next.title)} →</a>` : `<a class="btn primary" href="#simulador">Hacer un simulacro →</a>`}
+          ${next ? `<a class="btn primary" href="#edecom/${next.id}">${esc(next.title)} →</a>` : `<a class="btn primary" href="#edecom/examen">Simular la rendida →</a>`}
         </div>`;
       edFont(0);
       edReadBtn(d.id);
@@ -369,6 +382,79 @@
     const el = part && document.getElementById(`ed-${d.id}-${part}`);
     if (el) setTimeout(() => el.scrollIntoView({ behavior: "instant" }), 30);
   }
+  // ───────── simulación de la rendida (usa el mismo motor que el simulador general) ─────────
+  let edResult = false;   // el resultado que está en pantalla es de Edecom
+  const ED_EXAMS = {
+    completo: { name: "Simulacro completo", desc: "30 preguntas de todos los temas, en la proporción de los apuntes.", mix: { "primera-licencia": 1, licencia: 3, juridicas: 2, triangulo: 2, "factor-humano": 3, detencion: 1, "factor-vehiculo": 4, mecanica: 2, "via-ambiente": 4, horizontales: 3, normas: 5 } },
+    corto: { name: "Simulacro corto", desc: "10 preguntas mezcladas, para repasar en pocos minutos.", n: 10 },
+  };
+  // mueve la pantalla de preguntas y la de resultados entre las dos pestañas
+  function placeSim(inEdecom) {
+    const host = (inEdecom && $("#edSimHost")) || $("#view-simulador");
+    if ($("#simRun").parentNode !== host) host.append($("#simRun"), $("#simResult"));
+  }
+  function edLevel(key) {
+    const doc = window.EDECOM.find((d) => d.id === key), ex = ED_EXAMS[key];
+    const smart = () => $("#smartToggle").checked;
+    const pool = doc ? EQ.filter((q) => q.doc === key) : EQ;
+    const n = doc ? Math.min(10, pool.length) : ex.n || Object.values(ex.mix).reduce((a, b) => a + b, 0);
+    return {
+      id: 0, ed: key, name: "Edecom", label: `Edecom · ${doc ? doc.title : ex.name}`, n, pass: 90,
+      pick: () => shuffle(ex && ex.mix ? Object.entries(ex.mix).flatMap(([d, k]) => weightedPick(EQ.filter((q) => q.doc === d), k, smart())) : weightedPick(pool, n, smart())),
+    };
+  }
+  function startEdExam(key) {
+    if (location.hash !== "#edecom/examen") {
+      sim = null; clearInterval(timerId); edResult = false;
+      history.pushState(null, "", "#edecom/examen");
+      route();
+    }
+    const l = edLevel(key);
+    startSim(l, l.pick());
+  }
+  function renderEdExam() {
+    placeSim(false);
+    const hist = store.get("edhist", []);
+    const best = (k) => { const h = hist.filter((x) => x.k === k); return h.length ? `Tu mejor nota: <b>${Math.max(...h.map((x) => x.pct))}%</b> · ${h.length} intento${h.length === 1 ? "" : "s"}` : "Sin intentos todavía"; };
+    const opt = (id, name) => `<label class="switch"><input type="checkbox" data-mirror="${id}" ${$("#" + id).checked ? "checked" : ""}><span class="slider"></span><span>${name}</span></label>`;
+    $("#edContent").innerHTML = `
+      <div id="edSetup">
+        <h1 style="margin-top:0">Simular la rendida de Edecom</h1>
+        <p class="lead">Las ${EQ.length} preguntas salen solo de los apuntes de Edecom. Se aprueba con <span class="key">90%</span>, como en el examen real.</p>
+        <div class="grid levels">${Object.entries(ED_EXAMS).map(([k, x]) => { const l = edLevel(k); return `
+          <button class="level-card" data-edsim="${k}">
+            <h3>${x.name}</h3><p>${x.desc}</p>
+            <div class="meta"><span class="tag">${l.n} preguntas</span><span class="tag good">Aprobás con ${l.pass}%</span></div>
+            <div class="best">${best(k)}</div>
+          </button>`; }).join("")}</div>
+        <div class="panel options-panel">
+          <div class="options-row">${opt("practiceToggle", "Modo práctica")}<span class="muted">Ves si acertaste y por qué apenas respondés.</span></div>
+          <div class="options-row">${opt("smartToggle", "Repaso inteligente")}<span class="muted">Salen más seguido las que fallaste.</span></div>
+          <div class="options-row">${opt("timerToggle", "Temporizador")}<span class="muted">1 minuto por pregunta.</span></div>
+        </div>
+        <h2>Por apunte</h2>
+        <div class="ed-index">${window.EDECOM.map((d) => `
+          <button class="home-card ed-card" data-edsim="${d.id}"><span class="ed-num">Tema ${d.num}${d.extra ? " · complementario" : ""}</span><h3>${esc(d.title)}</h3><p>${edLevel(d.id).n} preguntas</p><p class="small-note">${best(d.id)}</p></button>`).join("")}</div>
+        <p class="muted small-note">No son las preguntas oficiales: están armadas a partir de los apuntes. La cantidad de preguntas del examen real no figura en ellos.</p>
+      </div>
+      <div id="edSimHost"></div>`;
+    placeSim(true);
+    const running = !!(sim && sim.level.ed);
+    $("#edSetup").hidden = running || edResult;
+    $("#simRun").hidden = !running;
+    $("#simResult").hidden = running || !edResult;
+  }
+  $("#edContent").addEventListener("change", (e) => {
+    const m = e.target.closest("[data-mirror]");
+    if (!m) return;
+    const o = $("#" + m.dataset.mirror);
+    o.checked = m.checked;
+    o.dispatchEvent(new Event("change"));
+  });
+  $("#edContent").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-edsim]");
+    if (b) startEdExam(b.dataset.edsim);
+  });
   function edFont(step) {
     const n = Math.max(-1, Math.min(4, store.get("edfont", 0) + step));
     if (step) store.set("edfont", n);
@@ -600,7 +686,8 @@
   function startSim(level, customQs) {
     const qs = (customQs || pickQuestions(level)).map(prepare);
     sim = { level, qs, i: 0, start: Date.now(), timed: $("#timerToggle").checked, remaining: qs.length * 60, custom: !!customQs, practice: $("#practiceToggle").checked };
-    $("#simSetup").hidden = true; $("#simResult").hidden = true; $("#simRun").hidden = false;
+    edResult = false;
+    $(level.ed ? "#edSetup" : "#simSetup").hidden = true; $("#simResult").hidden = true; $("#simRun").hidden = false;
     $("#simLevelTag").textContent = (customQs ? level.label || "Repaso de errores" : `Nivel ${level.id} · ${level.name}`) + (sim.practice ? " · práctica" : "");
     clearInterval(timerId);
     $("#simTimer").hidden = !sim.timed;
@@ -618,6 +705,8 @@
     sim.remaining--;
   }
 
+  const qImg = (q) => q.img ? `<div class="q-sign"><img class="q-img" src="${q.img}" alt="Figura de la pregunta"></div>` : "";
+  const qSrc = (q) => q.link ? `<a href="${q.link}">${esc(q.source)}</a>` : esc(q.source);
   function renderQuestion() {
     const q = sim.qs[sim.i];
     const L = "ABCD";
@@ -628,6 +717,7 @@
       <div class="q-topic">${esc(TOPICS[q.topic] || q.topic)}</div>
       <h2>${esc(q.q)}</h2>
       ${q.sign ? `<div class="q-sign">${window.signSVG(q.sign, "Señal de la pregunta")}</div>` : ""}
+      ${qImg(q)}
       <div class="opts">
         ${q.order.map((oi, k) => {
           let cls = q.picked === oi ? "selected" : "";
@@ -638,7 +728,7 @@
       ${shown ? `<div class="feedback ${q.picked === q.answer ? "ok" : "bad"}">
         <b>${q.picked === q.answer ? "✓ ¡Correcto!" : "✗ Incorrecto. La respuesta es: " + esc(q.options[q.answer])}</b>
         <p>${esc(q.why)}</p>
-        <span class="rv-src">Fuente: ${esc(q.source)}</span>
+        <span class="rv-src">Fuente: ${qSrc(q)}</span>
       </div>` : ""}`;
     $("#prevQ").disabled = sim.i === 0;
     $("#nextQ").textContent = sim.i === sim.qs.length - 1 ? "Revisar" : "Siguiente →";
@@ -676,6 +766,7 @@
   $("#simQuit").addEventListener("click", () => {
     clearInterval(timerId);
     sim = null;
+    if ($("#edSimHost")) { renderEdExam(); return; }
     $("#simRun").hidden = true; $("#simSetup").hidden = false;
     renderLevels();
   });
@@ -699,6 +790,11 @@
       if (best[lvl.id] == null || pct > best[lvl.id]) best[lvl.id] = pct;
       store.set("best", best);
     }
+    if (lvl.ed && !lvl.review && !sim.practice) {
+      const hist = store.get("edhist", []);
+      hist.push({ k: lvl.ed, pct, date: new Date().toISOString() });
+      store.set("edhist", hist.slice(-100));
+    }
     // errores frecuentes para tarjetas
     const missed = new Set(store.get("missed", []));
     wrong.forEach((q) => missed.add(q.id));
@@ -716,10 +812,11 @@
         <summary><span>${n}. ${esc(q.q)}</span></summary>
         <div class="rv-body">
           ${q.sign ? `<div class="q-sign">${window.signSVG(q.sign)}</div>` : ""}
+          ${qImg(q)}
           ${isOk ? "" : `<div class="rv-ans yours">✗ Tu respuesta: ${q.picked === null ? "<em>sin responder</em>" : esc(q.options[q.picked])}</div>`}
           <div class="rv-ans correct">✓ Respuesta correcta: <b>${esc(q.options[q.answer])}</b></div>
           <div class="rv-why"><b>Por qué:</b> ${esc(q.why)}</div>
-          <div class="rv-src">Fuente: ${esc(q.source)} · Tema: ${esc(TOPICS[q.topic] || q.topic)}</div>
+          <div class="rv-src">Fuente: ${qSrc(q)} · Tema: ${esc(TOPICS[q.topic] || q.topic)}</div>
         </div>
       </details>`;
 
@@ -730,8 +827,8 @@
         <p>${ok.length} correctas de ${qs.length} · necesitabas ${lvl.pass}% · ${sim.custom ? (lvl.label || "repaso de errores").toLowerCase() : "nivel " + lvl.name}${sim.practice ? " · modo práctica" : ""}${timeout ? " · se terminó el tiempo" : ""} · ${mins} min</p>
         <div class="result-actions">
           ${wrong.length ? `<button class="btn primary" id="retryWrong">Practicar mis ${wrong.length} errores</button>` : ""}
-          <button class="btn" id="retrySame">Otro intento en este nivel</button>
-          <button class="btn ghost" id="backLevels">Elegir otro nivel</button>
+          <button class="btn" id="retrySame">${lvl.ed ? "Otro intento" : "Otro intento en este nivel"}</button>
+          <button class="btn ghost" id="backLevels">${lvl.ed ? "Volver a las simulaciones" : "Elegir otro nivel"}</button>
         </div>
       </div>
       <div class="panel topic-break"><h3>Cómo te fue por tema</h3>${topicRows}</div>
@@ -739,11 +836,12 @@
         ${wrong.length ? `<h2>Respuestas incorrectas (${wrong.length})</h2><p class="muted">Tocá cada pregunta para ver la respuesta correcta y por qué.</p>${wrong.map((q, k) => item(q, k + 1, false)).join("")}` : `<div class="panel"><b>¡Sin errores!</b> Respondiste todo bien.</div>`}
         ${ok.length ? `<h2>Respuestas correctas (${ok.length})</h2>${ok.map((q, k) => item(q, k + 1, true)).join("")}` : ""}
       </div>`;
+    edResult = !!lvl.ed;
     $("#simRun").hidden = true; $("#simResult").hidden = false;
     const retryWrong = $("#retryWrong");
-    if (retryWrong) retryWrong.addEventListener("click", () => startSim({ ...lvl, name: "Repaso", label: "Repaso de errores", n: wrong.length }, wrong.map((q) => Q.find((x) => x.id === q.id))));
-    $("#retrySame").addEventListener("click", () => { const L0 = LEVELS.find((l) => l.id === lvl.id); if (L0 && !lvl.custom) startSim(L0); else if (lvl.pool) startSim(lvl, shuffle(lvl.pool).slice(0, lvl.n)); else startSim(L0 || lvl); });
-    $("#backLevels").addEventListener("click", () => { $("#simResult").hidden = true; $("#simSetup").hidden = false; renderLevels(); });
+    if (retryWrong) retryWrong.addEventListener("click", () => startSim({ ...lvl, name: "Repaso", label: "Repaso de errores", review: true, n: wrong.length }, wrong.map((q) => (lvl.ed ? EQ : Q).find((x) => x.id === q.id))));
+    $("#retrySame").addEventListener("click", () => { if (lvl.ed) { startEdExam(lvl.ed); return; } const L0 = LEVELS.find((l) => l.id === lvl.id); if (L0 && !lvl.custom) startSim(L0); else if (lvl.pool) startSim(lvl, shuffle(lvl.pool).slice(0, lvl.n)); else startSim(L0 || lvl); });
+    $("#backLevels").addEventListener("click", () => { if (lvl.ed) { edResult = false; renderEdExam(); window.scrollTo(0, 0); return; } $("#simResult").hidden = true; $("#simSetup").hidden = false; renderLevels(); });
     window.scrollTo(0, 0);
     sim = null;
   }
