@@ -230,7 +230,7 @@
     const el = $("#importBanner");
     el.hidden = false;
     el.innerHTML = `<h3>Progreso de otro dispositivo</h3>
-      <p>Trae ${(d.h || []).length} simulacros, ${(d.k || []).length} tarjetas sabidas y ${Object.keys(d.s || {}).length} preguntas respondidas. Se va a unir con lo que tengas en este dispositivo.</p>
+      <p>Trae ${(d.h || []).length + (d.e || []).length} simulacros, ${(d.k || []).length} tarjetas sabidas y ${Object.keys(d.s || {}).length} preguntas respondidas. Se va a unir con lo que tengas en este dispositivo.</p>
       <div class="sync-actions"><button class="btn small primary" id="impYes">Unir</button><button class="btn small ghost" id="impNo">Cancelar</button></div>`;
     $("#impYes").addEventListener("click", () => { mergeProgress(d); el.hidden = true; renderStats(); renderLevels(); fcBuild(); renderSync("✓ Listo, se unió el progreso."); });
     $("#impNo").addEventListener("click", () => { el.hidden = true; });
