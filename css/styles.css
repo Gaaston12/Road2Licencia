@@ -356,3 +356,52 @@ select { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px soli
   .topic-break .row { grid-template-columns: 1fr 48px; gap: 4px 10px; }
   .topic-break .row .bar { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* ───────── v6: teóricos de Edecom ───────── */
+.toc a.ed-extra { padding-left: 24px; font-size: .87rem; }
+.ed-index { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 18px 0 22px; }
+.ed-card { padding: 14px 16px; }
+.ed-card.ed-extra { border-style: dashed; box-shadow: none; }
+.ed-card h3 { margin: 4px 0; }
+.ed-num { color: var(--accent); font-weight: 700; font-size: .85rem; margin: 0; }
+.ed-doc { padding: 20px 28px 24px; }
+.ed-doc h1 { margin: 2px 0 10px; }
+.ed-tools { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: .9rem; }
+.ed-secs { background: var(--surface-2); border-radius: 12px; padding: 10px 16px; margin: 0 0 18px; }
+.ed-secs summary { cursor: pointer; font-weight: 600; }
+.ed-secs ol { margin: 8px 0 4px; }
+.ed-body { max-width: 70ch; line-height: 1.7; }
+.ed-body h3 { clear: both; font-size: 1.25em; margin-top: 1.8em; padding-top: .7em; border-top: 1px solid var(--border); scroll-margin-top: 70px; }
+.ed-body h4 { font-size: 1.08em; color: var(--accent); }
+.ed-body strong { color: var(--accent); }
+.ed-hl { color: var(--accent); }
+.ed-list { list-style: disc; }
+.ed-list li { margin: .4em 0; }
+.ed-list li.num { list-style: none; display: flex; gap: .5em; margin-left: -1.1em; }
+.ed-list li.num .mk { flex: none; color: var(--accent); }
+.ed-list li.sub { margin-left: 1.2em; }
+.ed-fig { margin: 16px 0; text-align: center; }
+.ed-fig a { display: inline-block; max-width: 100%; }
+.ed-fig img { display: block; max-width: 100%; height: auto; border-radius: 10px; background: #fff; }
+.ed-fig.mid img { max-width: min(340px, 100%); }
+.ed-fig.side { float: left; clear: left; margin: 6px 18px 10px 0; }
+.ed-fig.side img { width: 170px; }
+.ed-fig figcaption { font-size: .85em; color: var(--muted); margin-top: 6px; }
+.ed-row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: center; margin: 16px 0; }
+.ed-row .ed-fig { margin: 0; flex: 0 1 220px; }
+.ed-row .ed-fig img { max-height: 240px; width: auto; margin: 0 auto; }
+.ed-body .table-wrap, .ed-body .callout { clear: both; }
+.ed-body table { font-size: .92em; }
+.ed-tab td, .ed-tab th { text-align: center; }
+.ed-shape { width: 60px; height: 44px; display: block; }
+.ed-note { font-size: .95em; }
+.ed-done { clear: both; margin-top: 26px; text-align: center; }
+.ed-nav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+@media (max-width: 1040px) and (min-width: 921px) { .mainnav a { padding: 8px 8px; font-size: .92rem; } }
+@media (max-width: 600px) {
+  .ed-doc { padding: 16px 16px 20px; }
+  .ed-fig.side { float: none; margin: 12px 0; }
+  .ed-nav .btn { width: 100%; }
+}
+.ed-side { display: flow-root; }
+.ed-body td b { white-space: nowrap; }
